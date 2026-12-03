@@ -109,6 +109,13 @@ public class Il2CppReflection : ReflectionUtility
 
                 IntPtr classPtr = IL2CPP.il2cpp_object_get_class(cppBase.ToIl2CppPointer());
 
+                // il2cpp names nested injected classes without their declaring type, so the name lookup below misses them
+                if (RuntimeSpecificsStore.IsInjected(classPtr)
+                    && ClassInjectorBase.GetMonoObjectFromIl2CppPointer(cppBase.ToIl2CppPointer()) is object monoObject)
+                {
+                    return monoObject.GetType();
+                }
+
                 Il2CppSystem.Type cppType;
                 if (obj is Il2CppSystem.Object cppObject)
                 {
