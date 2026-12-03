@@ -20,6 +20,8 @@ using System.Text.RegularExpressions;
 using UniverseLib.Reflection;
 using System.Diagnostics;
 using UniverseLib.Runtime.Il2Cpp;
+
+
 #if INTEROP
 using Il2CppInterop.Runtime.InteropTypes;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -880,7 +882,7 @@ public class Il2CppReflection : ReflectionUtility
 
             if (typeof(Il2CppSystem.Collections.Hashtable).IsAssignableFrom(type))
             {
-                dictEnumerator = EnumerateCppHashTable(dictionary.TryCast<Il2CppSystem.Collections.Hashtable>());
+                dictEnumerator = EnumerateCppHashTable(dictionary.TryCast<Il2CppSystem.Collections.IEnumerable>());
                 return true;
             }
 
@@ -904,22 +906,25 @@ public class Il2CppReflection : ReflectionUtility
         }
     }
 
-    static IEnumerator<DictionaryEntry> EnumerateCppHashTable(Il2CppSystem.Collections.Hashtable hashtable)
+    static IEnumerator<DictionaryEntry> EnumerateCppHashTable(Il2CppSystem.Collections.IEnumerable? hashtableEnumerable)
     {
-#if XDX
-        var buckets = hashtable._buckets;
-#else
-        var buckets = hashtable.buckets;
-#endif
-        for (int i = 0; i < buckets.Count; i++)
+        if (hashtableEnumerable == null)
         {
-            Il2CppSystem.Collections.Hashtable.bucket bucket = buckets[i];
-            if (bucket == null || bucket.key == null)
+            yield break;
+        }
+
+        foreach (var item in hashtableEnumerable)
+        {
+            if (item == null)
             {
                 continue;
             }
-
-            yield return new DictionaryEntry(bucket.key, bucket.val);
+            var entry = item.TryCast<Il2CppSystem.Collections.DictionaryEntry>();
+            if (entry == null || entry.Key == null)
+            {
+                continue;
+            }
+            yield return new DictionaryEntry(entry.Key, entry.Value);
         }
     }
 
