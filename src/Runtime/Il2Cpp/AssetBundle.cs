@@ -34,6 +34,59 @@ public class AssetBundle : UnityEngine.Object
         ClassInjector.RegisterTypeInIl2Cpp<AssetBundle>();
     }
 
+#if XDX
+    // BepInXDX's interop calls the Unity 6 AssetBundle icalls with the right signatures. The raw icalls in the other branch do not
+
+    [HideFromIl2Cpp]
+    public static AssetBundle? LoadFromFile(string path) => LoadFromFile(path, 0u, 0UL);
+
+    [HideFromIl2Cpp]
+    public static AssetBundle? LoadFromFile(string path, uint crc) => LoadFromFile(path, crc, 0UL);
+
+    [HideFromIl2Cpp]
+    public static AssetBundle? LoadFromFile(string path, uint crc, ulong offset)
+        => Wrap(UnityEngine.AssetBundle.LoadFromFile(path, crc, offset));
+
+    [HideFromIl2Cpp]
+    public static AssetBundle? LoadFromMemory(byte[] binary, uint crc = 0)
+        => Wrap(UnityEngine.AssetBundle.LoadFromMemory(new Il2CppStructArray<byte>(binary), crc));
+
+    [HideFromIl2Cpp]
+    public static AssetBundle[] GetAllLoadedAssetBundles()
+    {
+        Il2CppReferenceArray<UnityEngine.AssetBundle>? bundles = UnityEngine.AssetBundle.GetAllLoadedAssetBundles_Native();
+        return bundles == null ? Array.Empty<AssetBundle>() : bundles.Select(b => new AssetBundle(b.Pointer)).ToArray();
+    }
+
+    private static AssetBundle? Wrap(UnityEngine.AssetBundle? bundle)
+        => bundle == null ? null : new AssetBundle(bundle.Pointer);
+
+    public readonly IntPtr m_bundlePtr = IntPtr.Zero;
+    public readonly IntPtr m_bundlePtr_Injected = IntPtr.Zero;
+
+    public AssetBundle(IntPtr ptr) : base(ptr)
+    {
+        m_bundlePtr = ptr;
+        m_bundlePtr_Injected = Marshal.ReadIntPtr(m_bundlePtr + 0x10);
+    }
+
+    private UnityEngine.AssetBundle Native => new(m_bundlePtr);
+
+    [HideFromIl2Cpp]
+    public UnityEngine.Object[] LoadAllAssets()
+        => Native.LoadAllAssets() ?? (UnityEngine.Object[])Array.Empty<UnityEngine.Object>();
+
+    [HideFromIl2Cpp]
+    public T? LoadAsset<T>(string name) where T : UnityEngine.Object
+    {
+        UnityEngine.Object asset = Native.LoadAsset(name, IL2CPPType.Of<T>());
+        return asset == null ? null : asset.TryCast<T>();
+    }
+
+    [HideFromIl2Cpp]
+    public void Unload(bool unloadAllLoadedObjects)
+        => Native.Unload(unloadAllLoadedObjects);
+#else
     // ~~~~~~~~~~~~ Static ~~~~~~~~~~~~
 
     // AssetBundle.LoadFromFile(string path)
@@ -192,5 +245,6 @@ public class AssetBundle : UnityEngine.Object
             m_bundlePtr_Injected : m_bundlePtr;
         ICallManager.GetICall<d_Unload>("UnityEngine.AssetBundle::Unload")?.Invoke(targetPtr, unloadAllLoadedObjects);
     }
+#endif
 }
 #endif

@@ -17,6 +17,13 @@ namespace UniverseLib.Runtime.Il2Cpp
 {
     internal class Il2CppTextureHelper : TextureHelper
     {
+#if XDX
+        // The raw icalls pass old signatures to Unity 6 functions. BepInXDX's interop calls them correctly.
+        private static bool UseManagedApi => true;
+#else
+        private static bool UseManagedApi => ConfigManager.Bypass_UniverseLib_ICall;
+#endif
+
         internal delegate IntPtr d_EncodeToPNG(IntPtr tex);
 
         internal delegate void d_Blit2(IntPtr source, IntPtr dest);
@@ -27,6 +34,18 @@ namespace UniverseLib.Runtime.Il2Cpp
         internal delegate void d_CopyTexture_Region(IntPtr src, int srcElement, int srcMip, int srcX, int srcY,
             int srcWidth, int srcHeight, IntPtr dst, int dstElement, int dstMip, int dstX, int dstY);
 
+#if XDX
+        // Unity 6 removed the constructor that takes a native texture pointer
+        protected internal override Texture2D Internal_NewTexture2D(int width, int height)
+        {
+            return new(width, height, TextureFormat.RGBA32, false);
+        }
+
+        protected internal override Texture2D Internal_NewTexture2D(int width, int height, TextureFormat textureFormat, bool mipChain)
+        {
+            return new(width, height, textureFormat, mipChain);
+        }
+#else
         protected internal override Texture2D Internal_NewTexture2D(int width, int height)
         {
             return new(width, height, TextureFormat.RGBA32, 1, false, IntPtr.Zero);
@@ -36,10 +55,11 @@ namespace UniverseLib.Runtime.Il2Cpp
         {
             return new(width, height, textureFormat, mipChain ? -1 : 1, false, IntPtr.Zero);
         }
+#endif
 
         protected internal override void Internal_Blit(Texture tex, RenderTexture rt)
         {
-            if (ConfigManager.Bypass_UniverseLib_ICall)
+            if (UseManagedApi)
             {
                 Graphics.Blit(tex, rt);
             }
@@ -52,17 +72,21 @@ namespace UniverseLib.Runtime.Il2Cpp
 
         protected internal override byte[] Internal_EncodeToPNG(Texture2D tex)
         {
+#if XDX
+            return ImageConversion.EncodeToPNG(tex);
+#else
             IntPtr arrayPtr = ICallManager.GetICall<d_EncodeToPNG>("UnityEngine.ImageConversion::EncodeToPNG")
                 .Invoke(tex.ToIl2CppPointer());
 
             return arrayPtr == IntPtr.Zero ? null : new Il2CppStructArray<byte>(arrayPtr);
+#endif
         }
 
         protected internal override Sprite Internal_CreateSprite(Texture2D texture)
         {
             var rect = new Rect(0, 0, texture.width, texture.height);
             return
-                ConfigManager.Bypass_UniverseLib_ICall ?
+                UseManagedApi ?
                 Sprite.Create(texture, rect, Vector2.zero, 100f, 0u, SpriteMeshType.Tight, Vector4.zero) :
                 CreateSpriteImpl(texture, rect, Vector2.zero, 100f, 0u, Vector4.zero);
         }
@@ -70,7 +94,7 @@ namespace UniverseLib.Runtime.Il2Cpp
         protected internal override Sprite Internal_CreateSprite(Texture2D texture, Rect rect, Vector2 pivot, float pixelsPerUnit, uint extrude, Vector4 border)
         {
             return
-                ConfigManager.Bypass_UniverseLib_ICall ?
+                UseManagedApi ?
                 Sprite.Create(texture, rect, pivot, pixelsPerUnit, extrude, SpriteMeshType.Tight, border) :
                 CreateSpriteImpl(texture, rect, pivot, pixelsPerUnit, extrude, border);
         }
@@ -88,7 +112,7 @@ namespace UniverseLib.Runtime.Il2Cpp
         internal override Texture Internal_CopyTexture(Texture src, int srcElement, int srcMip, int srcX, int srcY,
             int srcWidth, int srcHeight, Texture dst, int dstElement, int dstMip, int dstX, int dstY)
         {
-            if (ConfigManager.Bypass_UniverseLib_ICall)
+            if (UseManagedApi)
             {
                 Graphics.CopyTexture(
                     src, srcElement, srcMip, srcX, srcY, srcWidth, srcHeight,

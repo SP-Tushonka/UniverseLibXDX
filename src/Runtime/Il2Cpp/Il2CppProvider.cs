@@ -71,6 +71,30 @@ namespace UniverseLib.Runtime.Il2Cpp
             }
         }
 
+#if XDX
+        // BepInXDX's interop calls these engine methods with the game's Unity 6 signatures.
+        // The raw icalls in the other branch pass the old signatures to Unity 6 functions and crash the game.
+
+        /// <inheritdoc/>
+        protected internal override string Internal_LayerToName(int layer)
+            => LayerMask.LayerToName(layer);
+
+        /// <inheritdoc/>
+        protected internal override UnityEngine.Object[] Internal_FindObjectsOfTypeAll(Type type)
+            => Resources.FindObjectsOfTypeAll(Il2CppType.From(type));
+
+        /// <inheritdoc/>
+        protected internal override T[] Internal_FindObjectsOfTypeAll<T>()
+            => new Il2CppReferenceArray<T>(Resources.FindObjectsOfTypeAll(Il2CppType.From(typeof(T))).Pointer);
+
+        /// <inheritdoc/>
+        protected internal override GameObject[] Internal_GetRootGameObjects(Scene scene)
+            => scene.isLoaded ? scene.GetRootGameObjects() : [];
+
+        /// <inheritdoc/>
+        protected internal override int Internal_GetRootCount(Scene scene)
+            => scene.rootCount;
+#else
         /// <inheritdoc/>
         protected internal override string Internal_LayerToName(int layer)
         {
@@ -129,6 +153,7 @@ namespace UniverseLib.Runtime.Il2Cpp
             return ICallManager.GetICall<d_GetRootCountInternal>("UnityEngine.SceneManagement.Scene::GetRootCountInternal")
                    .Invoke(sceneHandle);
         }
+#endif
 
         /// <inheritdoc/>
         protected internal override void Internal_SetColorBlock(Selectable selectable, ColorBlock colorBlock)
