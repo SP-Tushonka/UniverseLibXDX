@@ -39,7 +39,7 @@
       <AssemblyName>UniverseLib.ML.IL2CPP.Interop</AssemblyName>
       <DocumentationFile>..\Release\UniverseLib.Il2Cpp.Interop\UniverseLib.ML.IL2CPP.Interop.xml</DocumentationFile>
     </PropertyGroup>
-    <!-- XdxRefs holds BepInEx/core and BepInEx/interop from the client's module package -->
+    <!-- XdxRefs holds BepInEx/core from a BepInXDX release and BepInEx/interop generated from the game -->
     <PropertyGroup Condition=" '$(Configuration)' == 'Release_IL2CPP_Interop_XDX' ">
         <TargetFramework>net10.0</TargetFramework>
         <OutputPath>..\Release\UniverseLib.Il2Cpp.Interop.XDX\</OutputPath>
